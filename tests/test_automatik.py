@@ -130,8 +130,8 @@ w.destroy()
         assert a is not None and a.aktuell is not None
         original = ps._marke
 
-        def vor_veroeffentlichung(ziel, alt, offen=None):
-            original(ziel, alt, offen)
+        def vor_veroeffentlichung(ziel, alt, offen=None, kontrollieren=None):
+            original(ziel, alt, offen, kontrollieren)
             if offen:
                 f.root.after(0, f.stopp_klick)
 
@@ -153,9 +153,14 @@ w.destroy()
         a = f.a
         assert a is not None and a.aktuell is not None
         schritt = a.aktuell["id"]
-        with patch("planprobe.time.monotonic", return_value=100.0):
+        button, = [b for row in f.seite.winfo_children() for b in row.winfo_children()
+                   if isinstance(b, planprobe.tk.Button) and b.cget("text") == "Übungsschritt starten"]
+        with patch.object(planprobe, "time") as clock:
+            clock.monotonic.return_value = 100.0
             self.assertIsNone(f.mausklick(None))
-            f.bestaetigen(a, schritt)
+            button.invoke()
+            self.assertEqual(a.anzahl, 1, f.info.get())
+            self.assertEqual(ps.pruefen(a.ordner, kopie=False)[1]["nr"], 1)
             self.assertEqual(f.mausklick(None), "break")
             f.bestaetigen(a, schritt)
         self.assertEqual(a.anzahl, 1)

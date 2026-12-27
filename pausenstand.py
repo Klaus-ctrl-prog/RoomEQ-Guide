@@ -5,6 +5,7 @@ from texte import tr
 import json
 import os
 import tempfile
+import time
 import lokalpfad
 from contextlib import contextmanager
 from pathlib import Path
@@ -91,22 +92,44 @@ def _neu(pfad, daten):
         raise OSError(tr("Rücklesen von {} fehlgeschlagen.", pfad.name))
 
 
-def _marke(ziel, alt, offen=None):
+def _marke(ziel, alt, offen=None, kontrollieren=None):
+    # A short-lived reader may prevent Windows replacing the pointer even
+    # after the new checkpoint directory has already been committed.
+    vorher = (lokal(ziel).stat(), lesen(ziel)) if os.path.lexists(ziel) else None
     payload = kodieren({"aktuell": alt, "ausstehend": offen})
     with tempfile.NamedTemporaryFile(dir=ziel.parent, delete=False) as f:
         tmp = Path(f.name)
         try:
-            f.write(kodieren({"stand": json.loads(payload), "sha256": summe(payload)}))
+            raw = kodieren({"stand": json.loads(payload), "sha256": summe(payload)})
+            f.write(raw)
             f.flush()
             os.fsync(f.fileno())
+            geschrieben = os.fstat(f.fileno())
         except BaseException:
             f.close()
             tmp.unlink(missing_ok=True)
             raise
+    def eigener_entwurf():
+        return os.path.samestat(geschrieben, lokal(tmp).stat()) and lesen(tmp) == raw
+
     try:
-        os.replace(tmp, ziel)
-    finally:
-        tmp.unlink(missing_ok=True)
+        try:
+            os.replace(tmp, ziel)
+        except PermissionError as exc:
+            if (getattr(exc, "winerror", None) not in (5, 32, 33)
+                    or vorher is None or kontrollieren is None):
+                raise
+            time.sleep(0.05)
+            kontrollieren()
+            if (lesen(ziel) != vorher[1] or not os.path.samestat(vorher[0], ziel.stat())
+                    or not eigener_entwurf()):
+                raise
+            # Retry only this rename, never replay a step or publish the directory twice.
+            os.replace(tmp, ziel)
+    except BaseException:
+        if os.path.lexists(tmp) and eigener_entwurf():
+            tmp.unlink()
+        raise
 
 
 def _konflikt(basis, fehler, dokument):
@@ -199,7 +222,7 @@ def pruefen(basis, *, kopie=True):
         _konflikt(basis, exc, dokument)
 
 
-def speichern(basis, alt, daten, dateien, fertig, vor_freigabe):
+def speichern(basis, alt, daten, dateien, fertig, vor_freigabe, besitz):
     """The directory rename publishes the complete set. Old snapshots stay untouched."""
     lokal(basis / "Stand.json")
     staging = Path(tempfile.mkdtemp(prefix="Entwurf-", dir=basis))
@@ -214,10 +237,15 @@ def speichern(basis, alt, daten, dateien, fertig, vor_freigabe):
     vor_freigabe()
     if os.path.lexists(ziel):
         raise RuntimeError(tr("Ziel des neuen Stands bereits belegt."))
-    _marke(basis / "Stand.json", alt, neu)
+    _marke(basis / "Stand.json", alt, neu, vor_freigabe)
     vor_freigabe()
     os.replace(staging, ziel)
-    if pruefen(basis)[0] != neu:
-        raise RuntimeError(tr("Gespeicherter Stand nicht bestätigt."))
-    _marke(basis / "Stand.json", neu)
+
+    def bestaetigen():
+        besitz()
+        if pruefen(basis)[0] != neu:
+            raise RuntimeError(tr("Gespeicherter Stand nicht bestätigt."))
+
+    bestaetigen()
+    _marke(basis / "Stand.json", neu, None, bestaetigen)
     return neu

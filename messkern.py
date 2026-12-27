@@ -177,7 +177,7 @@ class Sitzung:
                                  "letzter": None, "naechster": self.plan["schritte"][0]["id"]}
                     start.update(versuch=1, entscheidungen={}, probeweg=self.probeweg)
                     ps.speichern(self.ordner, None, start, {"Plan.json": raw}, False,
-                                 lambda: (pruefe(), self._plan_pruefen()))
+                                 lambda: (pruefe(), self._plan_pruefen()), pruefe)
                 self._laden()
         except OSError as exc:
             raise _speicherfehler(exc) from exc
@@ -254,14 +254,14 @@ class Sitzung:
                         freigabe()
                     pruefe()
 
-                ref = self._schreiben(s, auslassen, entscheidungen, pruefung)
+                ref = self._schreiben(s, auslassen, entscheidungen, pruefung, pruefe)
                 self._laden()
                 if self._ref != ref:
                     raise RuntimeError(tr("Neuer Stand nicht bestätigt."))
         except OSError as exc:
             raise _speicherfehler(exc) from exc
 
-    def _schreiben(self, s, auslassen, entscheidungen, pruefe):
+    def _schreiben(self, s, auslassen, entscheidungen, pruefe, besitz):
         nr = self.anzahl + 1
         plan = self.plan["schritte"]
         block = s["block"]
@@ -284,4 +284,4 @@ class Sitzung:
                  "letzter": s["id"], "naechster": None if fertig else plan[nr]["id"]}
         dateien = _dateien(self.plan, self.lauf, s, eintraege)
         return ps.speichern(self.ordner, self._ref, d, dateien, fertig,
-                            lambda: (pruefe(), self._stand_pruefen()))
+                            lambda: (pruefe(), self._stand_pruefen()), besitz)

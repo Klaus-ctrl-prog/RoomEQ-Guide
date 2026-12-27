@@ -1,0 +1,31 @@
+{
+  "plaetze": [
+    "P01",
+    "P02",
+    "P03"
+  ],
+  "hauptplatz": "P02",
+  "einzeln": {
+    "L": true,
+    "R": true,
+    "Sub": true
+  },
+  "schaltung": {
+    "L": [
+      "L"
+    ],
+    "R": [
+      "R"
+    ],
+    "Sub": [
+      "Sub"
+    ],
+    "Alle": [
+      "L",
+      "R",
+      "Sub"
+    ]
+  },
+  "ziel": "Einzelantworten mit Kontrolle",
+  "tuer": "geschlossen"
+}

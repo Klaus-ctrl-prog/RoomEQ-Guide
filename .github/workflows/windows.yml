@@ -1,0 +1,34 @@
+name: Windows practice
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  practice:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Extract committed files and run setup
+        shell: pwsh
+        run: |
+          git archive --format=zip --output="$env:RUNNER_TEMP\RoomEQ-Guide.zip" HEAD
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $source = "$env:RUNNER_TEMP\Übung mit Leerzeichen"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\RoomEQ-Guide.zip" -DestinationPath $source
+          python -I -B -X utf8 "$source\planpaket.py" "$env:RUNNER_TEMP\Installed"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install pillow==13.0.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -I -B -X utf8 "$env:RUNNER_TEMP\Installed\bilder_test.py" "$env:RUNNER_TEMP\frames"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: practice-windows
+          path: ${{ runner.temp }}/frames/*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -1,12 +1,11 @@
 """Check the catalogue and both languages with real controls and simulated paths."""
 import ast
 import os
-from pathlib import Path
 import socket
 import sys
 import tempfile
-import tkinter as tk
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[1]
@@ -14,6 +13,7 @@ sys.path.insert(0, str(BASE))
 import abstand
 import pausenstand as ps
 import planprobe
+import prueffenster
 import texte
 
 
@@ -22,7 +22,7 @@ class Language(unittest.TestCase):
         for de, en in texte.EN.items():
             self.assertTrue(en.strip())
             self.assertEqual(de.count("{}"), en.count("{}"), de)
-        for name in ("automatik", "planwahl", "planprobe", "abstand", "messkern", "pausenstand", "planersteller"):
+        for name in ("uebungscheck", "automatik", "planwahl", "planprobe", "abstand", "messkern", "pausenstand", "planersteller"):
             tree = ast.parse((BASE / (name + ".py")).read_text("utf8"))
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):
@@ -49,10 +49,9 @@ def exercise(base, code, shot=None):
     with patch.object(texte, "sprache", "de"), patch.object(ps, "SPERRE", base/"test.lock"), \
             patch.dict(os.environ, {"LOCALAPPDATA": str(base)}), \
             patch.object(socket.socket, "connect", side_effect=AssertionError("network")):
-        win = tk.Tk()
-        win.withdraw()
+        win = prueffenster.neu()
         errors = []
-        win.report_callback_exception = lambda t, v, tb: errors.append(v)
+        prueffenster.fehler(win, lambda t, v, tb: errors.append(v))
         try:
             f = planprobe.Fenster(win)
             f.sprache(code)
@@ -64,6 +63,9 @@ def exercise(base, code, shot=None):
                 shot(win, code, "plan")
             f.auswahl.sichern()
             assert f.a and f.a.anzahl == 0, f.info.get()
+            footer = ("Stille Übung · automatische Prüfung läuft" if code == "de"
+                      else "Silent practice · Automatic check running")
+            assert f.hinweis.cget("text") == footer
             if shot:
                 shot(win, code, "step")
             first = f.a

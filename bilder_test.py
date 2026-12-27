@@ -11,7 +11,10 @@ from test_sprache import exercise
 
 
 def shot(win, code, screen):
-    win.attributes("-alpha", 0.0)
+    from fenster import hide_test_window
+
+    if float(win.attributes("-alpha")) != 0:
+        hide_test_window(win)
     scale = max(1, float(win.tk.call("tk", "scaling")) * .75)
     win.geometry(f"{int(760*scale)}x{int(540*scale)}+12000+12000")
     win.deiconify()

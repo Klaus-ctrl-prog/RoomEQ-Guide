@@ -3,8 +3,8 @@ Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW)
 RoomEQ Guide – Practice Edition
 Silent practice only · Independent of Room EQ Wizard (REW)
 
-Testversion 0.1.0 · nur Übung, keine Messung. Kein offizielles REW-Produkt.
+Testversion 0.2.0 · nur Übung, keine Messung. Kein offizielles REW-Produkt.
 ZIP entpacken. Einrichten.cmd öffnen. Nach dem Test öffnet sich der Guide. Anleitung in README.md.
 
-Preview 0.1.0 · practice only, no measurements. Independent of REW.
+Preview 0.2.0 · practice only, no measurements. Independent of REW.
 Extract the ZIP. Open Einrichten.cmd. Guide opens after the tests. See README.en.md.

@@ -212,9 +212,9 @@ class Sitzung:
         if plan_lesen(self.datei, self.soll) != self.plan:
             raise RuntimeError(tr("Plan während der Sitzung verändert."))
 
-    def _stand_pruefen(self):
+    def _stand_pruefen(self, *, kopie=True):
         self._plan_pruefen()
-        ref, d, pfad = ps.pruefen(self.ordner)
+        ref, d, pfad = ps.pruefen(self.ordner, kopie=kopie)
         if ps.summe(ps.lesen(self.ordner / "Stand-0000" / "Plan.json")) != self.soll:
             raise RuntimeError(tr("Gesicherter Plan geändert. Keine Fortsetzung."))
         if (ref != self._ref or pfad != self.stand or d["lauf"] != self.lauf
@@ -223,7 +223,7 @@ class Sitzung:
                 or d["entscheidungen"] != self.entscheidungen or d["bloecke"] != self.bloecke):
             raise RuntimeError(tr("Stand hat sich geändert. Bitte neu öffnen."))
 
-    def weiter(self, schritt, kanal, tuer, *, auslassen=False, zu_laut=False, bedingt=None):
+    def weiter(self, schritt, kanal, tuer, *, auslassen=False, zu_laut=False, bedingt=None, freigabe=None):
         try:
             with ps.sperre() as pruefe:
                 self._stand_pruefen()
@@ -249,7 +249,12 @@ class Sitzung:
                         raise RuntimeError(tr("Bedingung offen oder bereits anders entschieden."))
                 elif bedingt is not None:
                     raise RuntimeError(tr("Keine Bedingung für diesen Schritt."))
-                ref = self._schreiben(s, auslassen, entscheidungen, pruefe)
+                def pruefung():
+                    if freigabe is not None:
+                        freigabe()
+                    pruefe()
+
+                ref = self._schreiben(s, auslassen, entscheidungen, pruefung)
                 self._laden()
                 if self._ref != ref:
                     raise RuntimeError(tr("Neuer Stand nicht bestätigt."))

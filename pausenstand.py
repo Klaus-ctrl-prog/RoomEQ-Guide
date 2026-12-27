@@ -26,11 +26,12 @@ SPERRE = appdir() / "RoomEQ-Guide.lock"
 
 
 @contextmanager
-def sperre():
-    lokal(SPERRE).parent.mkdir(parents=True, exist_ok=True)
-    if SPERRE.resolve() != SPERRE or SPERRE.is_symlink():
+def sperre(pfad=None):
+    pfad = SPERRE if pfad is None else pfad
+    lokal(pfad).parent.mkdir(parents=True, exist_ok=True)
+    if pfad.resolve() != pfad or pfad.is_symlink():
         raise RuntimeError(tr("Sperrdatei ist umgeleitet."))
-    with SPERRE.open("a+b") as datei:
+    with pfad.open("a+b") as datei:
         datei.seek(0)
         try:
             if os.name == "nt":
@@ -42,8 +43,8 @@ def sperre():
         except OSError as exc:
             raise RuntimeError(tr("Andere Sitzung aktiv oder Sperre nicht verfügbar.")) from exc
         def pruefe():
-            if (datei.closed or SPERRE.resolve() != SPERRE
-                    or not os.path.samestat(os.fstat(datei.fileno()), SPERRE.stat())):
+            if (datei.closed or pfad.resolve() != pfad
+                    or not os.path.samestat(os.fstat(datei.fileno()), pfad.stat())):
                 raise RuntimeError(tr("Schreibsperre verloren."))
 
         pruefe()

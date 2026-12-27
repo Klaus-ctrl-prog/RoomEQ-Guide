@@ -102,7 +102,18 @@ def hinweis(orte, text):
 
 def anzeigen(root, plan):
     auswahl = gruppen(plan)
+    from fenster import place
+
     fenster = tk.Toplevel(root)
+    fenster.withdraw()
+
+    def zeigen():
+        if root.state() == "withdrawn" or float(root.attributes("-alpha")) == 0:
+            return
+        fenster.update_idletasks()
+        place(fenster, fenster.winfo_reqwidth(), fenster.winfo_reqheight(), 240, 160)
+        fenster.deiconify()
+
     fenster.title(tr("Abstand der geplanten Plätze"))
     fenster.transient(root)
     fenster.columnconfigure(0, weight=1)
@@ -115,6 +126,7 @@ def anzeigen(root, plan):
     if not auswahl:
         ttk.Label(box, text=tr("Keine zugeordneten Pflichtwege.")).pack(anchor="w")
         ttk.Button(box, text=tr("Schließen"), command=fenster.destroy).pack()
+        zeigen()
         return
     keys = list(auswahl)
     select = ttk.Combobox(box, state="readonly", values=[f"{b} · {texte.wert(k)}" for b, k in keys])
@@ -149,5 +161,7 @@ def anzeigen(root, plan):
     eingabe.edit_modified(False)
     ttk.Button(box, text=tr("Abstand prüfen"), command=pruefen).pack(side="left")
     ttk.Button(box, text=tr("Schließen"), command=fenster.destroy).pack(side="right")
-    fenster.grab_set()
-    eingabe.focus_set()
+    zeigen()
+    if fenster.state() != "withdrawn":
+        fenster.grab_set()
+        eingabe.focus_set()

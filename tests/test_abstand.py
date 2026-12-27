@@ -13,6 +13,7 @@ from test_messkern import plan
 import abstand
 import pausenstand
 import planprobe
+import prueffenster
 
 
 class AbstandTest(unittest.TestCase):
@@ -48,8 +49,7 @@ class AbstandTest(unittest.TestCase):
                                   id="B1.P02_L", messname="P02_L"))
         raw = json.dumps(p).encode()
         datei.write_bytes(raw)
-        root = tk.Tk()
-        root.withdraw()
+        root = prueffenster.neu()
         self.addCleanup(root.destroy)
         f = planprobe.Fenster(root, str(datei), "0" * 64)
         f.abstand()
@@ -60,6 +60,7 @@ class AbstandTest(unittest.TestCase):
         box, = dialog.winfo_children()
         def element(typ):
             return next(w for w in box.winfo_children() if isinstance(w, typ))
+        self.assertEqual(dialog.state(), "withdrawn")
         eingabe = element(tk.Text)
         self.assertIn("P02", eingabe.get("1.0", "end"))
         eingabe.insert("1.end", "0 0 0")

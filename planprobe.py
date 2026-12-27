@@ -2,6 +2,7 @@
 import os
 import re
 import sys
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, ttk
@@ -11,6 +12,8 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import automatik
+import uebungscheck
+import fenster
 import farben
 import tkfarben
 import messkern
@@ -35,14 +38,14 @@ def meldung(a):
     return f"{tr(a.urteil)} · {s['block']} / {s['position']} · {grund}"
 
 
-def uebernehmen(a, kontrolliert, auslassen):
+def uebernehmen(a, kontrolliert, auslassen, *, freigabe=None):
     s = a.aktuell
     if not s:
         raise RuntimeError(tr("Übung abgeschlossen."))
     if not kontrolliert and not auslassen:
         raise RuntimeError(tr("Aufbau und Kanal zuerst bestätigen."))
     a.weiter(s["id"], s["kanal"], s["tuer"], auslassen=auslassen,
-             bedingt=not auslassen if s["art"] == "bedingt" else None)
+             bedingt=not auslassen if s["art"] == "bedingt" else None, freigabe=freigabe)
 
 
 class Fenster:
@@ -63,7 +66,9 @@ class Fenster:
         self.eingang = tk.StringVar(root, "Eingang 1")
         self.ausgang = tk.StringVar(root, "Ausgang 1")
         self.info = tk.StringVar(root)
-        self.geprueft = tk.BooleanVar(root)
+        self.kontrolle = self.wecker = None
+        self.letzter_klick = None
+        self.schreibt = False
         self.kopf = tk.Frame(root, bg=self.p["base"])
         self.kopf.grid(row=0, column=0, sticky="ew", padx=15, pady=(12, 4))
         self.titel = tk.Label(self.kopf, text=tr("RoomEQ Guide – Übungsversion"), fg=self.p["text"],
@@ -85,7 +90,8 @@ class Fenster:
                                 fg=self.p["text"], font=("Segoe UI", 10), pady=4)
         self.hinweis.grid(row=3, column=0, sticky="ew")
         root.bind("<Escape>", lambda _: self.stopp_klick())
-        root.protocol("WM_DELETE_WINDOW", root.destroy)
+        root.protocol("WM_DELETE_WINDOW", self.schliessen)
+        root.bind("<Destroy>", lambda e: self.anhalten("ende") if e.widget == root and self.kontrolle else None, add="+")
         self.vorlage = None
         self.ort_offen = False
         self.auswahl = planwahl.Auswahl(self)
@@ -94,7 +100,9 @@ class Fenster:
         else:
             self.beginn()
         root.update_idletasks()
-        root.minsize(max(int(680*self.scale), root.winfo_reqwidth()), max(int(465*self.scale), root.winfo_reqheight()))
+        w = max(int(680*self.scale), root.winfo_reqwidth())
+        h = max(int(560*self.scale), root.winfo_reqheight())
+        fenster.place(root, w, h, w, h)
 
     def sprache(self, code):
         texte.sprache = code
@@ -109,6 +117,7 @@ class Fenster:
         self.stopp.config(text=tr("Zu laut · Stopp"))
         if self.a:
             self.zeigen(meldung(self.a) or tr("Aufbau vor jedem Schritt prüfen. Die Probe bleibt stumm."))
+            self.anzeigen()
         elif self.startseite:
             self.beginn()
         elif self.vorlagen:
@@ -119,6 +128,68 @@ class Fenster:
             self.einstieg(self.vorlage)
         if not gespeichert:
             self.info.set(tr("Sprache konnte nicht gespeichert werden."))
+
+    def pruefdatei(self):
+        if not self.plan.get():
+            self.info.set(tr("Zuerst den Plan wählen."))
+            return
+        name = filedialog.askopenfilename(parent=self.root, title=tr("Prüfdatei wählen"))
+        if name:
+            self.soll.set("")
+            try:
+                self.soll.set(uebungscheck.referenz(name, self.plan.get()))
+                self.info.set(tr("Prüfdatei gelesen. Beim Öffnen wird der Plan verglichen."))
+            except automatik.FEHLER:
+                self.info.set(tr("Getrennte Prüfdatei erforderlich."))
+
+    def schliessen(self):
+        self.anhalten("ende")
+        self.root.destroy()
+
+    def anhalten(self, grund):
+        if self.wecker is not None:
+            self.root.after_cancel(self.wecker)
+            self.wecker = None
+        if self.kontrolle is not None:
+            self.kontrolle.beenden(grund)
+            self.kontrolle = None
+        if grund != "ende":
+            self.hinweis.config(text=tr("Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW)"))
+
+    def anzeigen(self):
+        k = self.kontrolle
+        if not k:
+            return
+        if k.aktiv:
+            self.hinweis.config(text=tr("Stille Übung · automatische Prüfung läuft"))
+        else:
+            self.hinweis.config(text=tr("Stille Übung · Prüfung beendet"))
+        if k.zustand not in ("bereit", "fertig"):
+            self.info.set(k.hinweis())
+
+    def beobachten(self):
+        self.wecker = None
+        k = self.kontrolle
+        if not k or not k.aktiv:
+            return
+        if self.schreibt:
+            self.wecker = self.root.after(uebungscheck.ABSTAND*1000, self.beobachten)
+            return
+        vorher = k.zustand
+        k.pruefen()
+        if k.zustand != vorher:
+            self.anzeigen()
+            if k.zustand == "bereit":
+                self.info.set(k.hinweis())
+        if k.aktiv:
+            self.wecker = self.root.after(uebungscheck.ABSTAND*1000, self.beobachten)
+
+    def starten(self):
+        self.anhalten("wechsel")
+        self.kontrolle = uebungscheck.Kontrolle(self.a)
+        self.anzeigen()
+        if self.kontrolle.aktiv:
+            self.wecker = self.root.after(uebungscheck.ABSTAND*1000, self.beobachten)
 
     def beginn(self):
         self.a = None
@@ -210,12 +281,18 @@ class Fenster:
         eigen = vorlage in planwahl.VORLAGEN[:2]
         self.zeile(0, (tr(vorlage) if vorlage else tr("Messplan auswählen")) + tr(" · stille Probe"), True)
         box = self.reihe(1)
-        state = "readonly" if eigen else "normal"
-        ttk.Entry(box, textvariable=self.plan, width=42, state=state).pack(side="left", expand=True, fill="x")
+        tk.Label(box, textvariable=self.plan, width=42, anchor="w", bg=self.p["field"],
+                 fg=self.p["text"], wraplength=int(440*self.scale), justify="left").pack(
+                     side="left", expand=True, fill="x")
         if not eigen:
             ttk.Button(box, text=tr("Durchsuchen"), command=self.waehlen).pack(side="right")
-        self.zeile(2, tr("Lokale Prüfsumme des Entwurfs") if eigen else tr("Getrennt geprüfte SHA-256 einfügen"))
-        ttk.Entry(self.seite, textvariable=self.soll, width=68, state=state).grid(row=3, column=0, sticky="ew")
+        if eigen:
+            self.zeile(2, tr("Lokale Prüfsumme des Entwurfs"))
+        else:
+            ttk.Button(self.reihe(2), text=tr("Prüfdatei wählen"), command=self.pruefdatei).pack(side="left")
+        tk.Label(self.seite, textvariable=self.soll, width=68, anchor="w",
+                 bg=self.p["field"], fg=self.p["text"], wraplength=int(610*self.scale),
+                 justify="left").grid(row=3, column=0, sticky="ew")
         self.zeile(4, tr("Simulierter Signalweg"))
         box = self.reihe(5)
         for name, var in (("Eingang", self.eingang), ("Ausgang", self.ausgang)):
@@ -246,7 +323,7 @@ class Fenster:
     def start(self, neu, *, gefuehrt=False):
         sha = self.soll.get().strip().lower()
         if not self.plan.get() or not re.fullmatch("[a-f0-9]{64}", sha):
-            self.info.set(tr("Nicht OK · Plan und getrennt geprüfte SHA-256 eintragen."))
+            self.info.set(tr("Nicht OK · Plan und getrennte Prüfdatei wählen."))
             return
         titel = tr("Übergeordneten Ordner wählen") if neu else tr("Sitzungsordner mit Stand.json wählen")
         pfad = self.ordnerwahl(titel)
@@ -280,6 +357,7 @@ class Fenster:
             except (OSError, ValueError, RuntimeError):
                 hinweis += tr(" Vorlagenauswahl konnte nicht gespeichert werden.")
         self.zeigen(hinweis)
+        self.starten()
 
     def abstand(self):
         import abstand
@@ -291,9 +369,24 @@ class Fenster:
             return
         abstand.anzeigen(self.root, plan)
 
+    def mausklick(self, event):
+        # A fast second mouse press can hit the new button at the old coordinates.
+        jetzt = time.monotonic()
+        if self.letzter_klick is not None and jetzt - self.letzter_klick < .5:
+            return "break"
+        self.letzter_klick = jetzt
+
     def zeigen(self, info):
+        self.inhalt(info)
+        for box in self.seite.winfo_children():
+            for knopf in box.winfo_children():
+                if isinstance(knopf, (tk.Button, ttk.Button)) and knopf.cget("text") not in (
+                        tr("Pause"), tr("Abstand prüfen"), tr("Ordner öffnen")):
+                    knopf.bind("<ButtonPress-1>", self.mausklick, add="+")
+        self.anzeigen()
+
+    def inhalt(self, info):
         self.leeren()
-        self.geprueft.set(False)
         a = self.a
         s = a.aktuell
         self.info.set(info)
@@ -331,7 +424,7 @@ class Fenster:
             self.zeile(5, texte.beschreibung(s["frage"]))
             self.check = None
             box = self.reihe(6)
-            ttk.Button(box, text=tr("Offen lassen"), command=lambda: self.weiter(True)).pack(side="left")
+            ttk.Button(box, text=tr("Offen lassen"), command=lambda: self.bestaetigen(a, s["id"], auslassen=True)).pack(side="left")
             ttk.Button(box, text=tr("Pause"), command=self.pause).pack(side="right")
             return
         bed = s["art"] == "bedingt"
@@ -341,18 +434,13 @@ class Fenster:
         vorgabe = a.entscheidungen.get(key) if bed else None
         box = self.reihe(6)
         self.check = None
-        if not self.gefuehrt:
-            self.check = ttk.Checkbutton(box, text=tr("Aufbau und Kanal geprüft"), variable=self.geprueft)
-            self.check.pack(side="left")
         ttk.Button(box, text=tr("Pause"), command=self.pause).pack(side="right")
         box = self.reihe(7)
         if s["art"] != "pflicht" and vorgabe is not True:
             ttk.Button(box, text=tr("Trifft nicht zu") if bed else tr("Auslassen"),
-                       command=lambda: self.weiter(True)).pack(side="right", padx=6)
+                       command=lambda: self.bestaetigen(a, s["id"], auslassen=True)).pack(side="right", padx=6)
         if s["kanal"] and vorgabe is not False:
-            text = tr("Trifft zu · bestätigen") if bed else tr("Schritt bestätigen")
-            if self.gefuehrt:
-                text = (tr("Trifft zu · ") if bed else "") + tr("Aufbau und Kanal geprüft · weiter")
+            text = (tr("Trifft zu · ") if bed else "") + tr("Übungsschritt starten")
             tk.Button(box, text=text, relief="flat", pady=6, command=lambda: self.bestaetigen(a, s["id"]),
                       bg=self.p["main"], fg=self.p["ink"], activebackground=self.p["button"], activeforeground=self.p["text"], highlightcolor=self.p["focus"], highlightbackground=self.p["base"], highlightthickness=2,
                       font=("Segoe UI", 11, "bold")).pack(side="left", fill="x", expand=True)
@@ -362,26 +450,58 @@ class Fenster:
             self.ort_offen = False
             self.zeigen(tr("Standort bestätigt. Jetzt Aufbau und Kanal prüfen."))
 
-    def bestaetigen(self, sitzung, kennung):
+    def bestaetigen(self, sitzung, kennung, *, auslassen=False):
         if sitzung is not self.a or not sitzung.aktuell or sitzung.aktuell["id"] != kennung:
             return
-        self.weiter(False, bestaetigt=self.gefuehrt)
+        self.weiter(auslassen, bestaetigt=True)
 
     def weiter(self, auslassen, *, bestaetigt=False):
-        if self.ort_offen or not self.a or not self.a.aktuell:
+        if self.schreibt or self.ort_offen or not self.a or not self.a.aktuell:
+            return
+        k = self.kontrolle
+        if not k or not k.pruefen(sofort=True):
+            self.anzeigen()
+            return
+        if not auslassen and not bestaetigt:
+            self.info.set(tr("Nicht OK · {}", tr("Aufbau und Kanal zuerst bestätigen.")))
             return
         vorher = self.a.aktuell
+
+        def freigabe():
+            # Both publication boundaries still precede the atomic directory rename.
+            # Process queued Stop, Pause and Close before the final integrity checks.
+            self.root.update()
+            if k is not self.kontrolle or not k.aktiv or self.a is not k.a:
+                raise RuntimeError(tr("Übung angehalten."))
+            k.besitz()
+
+        self.schreibt = True
         try:
-            uebernehmen(self.a, bestaetigt or self.geprueft.get(), auslassen)
-        except (ValueError, RuntimeError, OSError) as exc:
-            self.info.set(tr("Nicht OK · {}", texte.problem(exc)))
+            uebernehmen(self.a, bestaetigt, auslassen, freigabe=freigabe)
+        except (*automatik.FEHLER, tk.TclError) as exc:
+            if k is not self.kontrolle:
+                return
+            if k.pruefen(sofort=True):
+                k.fehlgeschlagen(exc)
+                self.info.set(tr("Nicht OK · {}. Schritt erneut prüfen.", texte.problem(exc)))
+            self.anzeigen()
             return
+        finally:
+            self.schreibt = False
+        if not k.pruefen(sofort=True, schritt=vorher, auslassen=auslassen):
+            self.anzeigen()
+            return
+        self.anzeigen()
         nachher = self.a.aktuell
         if self.gefuehrt and nachher:
             self.ort_offen = vorher["position"] != nachher["position"]
-        self.zeigen(meldung(self.a) or tr("Schritt gesichert. Vor dem nächsten Schritt Aufbau prüfen."))
+        info = meldung(self.a) or tr("Schritt gesichert.")
+        if nachher:
+            info += "  ·  " + tr("Als Nächstes · {} / {}", nachher["position"], nachher["kanal"] or tr("offen"))
+        self.zeigen(info)
 
     def pause(self):
+        self.anhalten("pause")
         ordner = self.a.ordner
         if self.automatisch:
             self.beginn()
@@ -391,6 +511,7 @@ class Fenster:
             self.info.set(tr("Gesicherter Stand in {}", ordner.name))
 
     def stopp_klick(self):
+        self.anhalten("stopp")
         ordner = self.a.ordner if self.a else None
         if self.automatisch or not self.a:
             self.beginn()
@@ -402,10 +523,12 @@ class Fenster:
 
 if __name__ == "__main__":
     root = tk.Tk()
+    root.withdraw()
     args = sys.argv[1:]
     if args and args[0] in ("--en", "--de"):
         texte.sprache = args.pop(0)[2:]
     else:
         texte.sprache = automatik.sprache()
     Fenster(root, *args[:2])
+    root.deiconify()
     root.mainloop()

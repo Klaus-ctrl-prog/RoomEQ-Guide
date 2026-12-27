@@ -1,5 +1,7 @@
 # RoomEQ Guide – Übungsversion 0.1.0
 
+### ⬇️ [Herunterladen · RoomEQ Guide 0.1.0 (ZIP)](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/releases/download/v0.1.0/RoomEQ-Guide-0.1.0.zip)
+
 **Testversion · nur Übung · misst nicht**  
 Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW). Kein offizielles REW-Produkt. [English](README.en.md)
 
@@ -36,3 +38,5 @@ Schließe das andere Einrichtungsfenster oder warte, bis es fertig ist. Öffne *
 `%LOCALAPPDATA%\RoomEQ-Guide` enthält `Programm-0.1.0` mit Python-Umgebung, `Uebungen` mit Entwürfen und Sitzungen, `Auswahl.json`, `Sprache.json` und `RoomEQ-Guide.lock`. Ohne die Variable gilt `AppData\Local` im Benutzerprofil. Eigene Ordner unter **Erweitert** bleiben am gewählten Ort.
 
 Alle Fenster schließen. Eigene Pläne und Stände zuerst sichern. Zum Entfernen nur die zugehörigen Ordner, eine angelegte Verknüpfung und die Downloadkopien entfernen. System-Python bleibt erhalten.
+
+[Anleitung](ANLEITUNG.md) · [Problem melden](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/issues/new/choose) · [Sicherheitsproblem vertraulich melden](SECURITY.md)

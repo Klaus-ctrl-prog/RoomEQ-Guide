@@ -1,5 +1,6 @@
 """One hidden Tcl/Tk interpreter per test process with individual test windows."""
 import atexit
+import sys
 import tkinter as tk
 
 from fenster import hide_test_window
@@ -7,11 +8,34 @@ from fenster import hide_test_window
 _host = None
 
 
+def _init_hidden_host(host):
+    """Let Tk initialise its first Windows wrapper inside an unmanaged frame."""
+    # Even a withdrawn first window can be activated by Tk 8.6.15
+    # (tkWinWm.c, UpdateWrapper). Defer the host until Tk has initialised
+    # an embedded child instead. Its container is never packed or mapped.
+    container = tk.Frame(host, container=True)
+    child = tk.Toplevel(host, use=container.winfo_id())
+    host.transient(child)
+    host.update_idletasks()
+    host.transient("")
+    child.destroy()
+    container.destroy()
+    host.update_idletasks()
+    if host.state() != "withdrawn" or host.winfo_ismapped():
+        raise RuntimeError("Hidden test host required")
+
+
 def neu():
     global _host
     if _host is None:
         host = tk.Tk()
-        hide_test_window(host)
+        try:
+            hide_test_window(host)
+            if sys.platform == "win32":
+                _init_hidden_host(host)
+        except BaseException:
+            host.destroy()
+            raise
         atexit.register(host.destroy)
         _host = host
     win = tk.Toplevel(_host)

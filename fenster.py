@@ -28,45 +28,11 @@ def place(win, width, height, min_width, min_height):
 
 
 def hide_test_window(win):
-    """Map only transparent, non-interactive test windows. Fail before mapping."""
+    """Keep test windows withdrawn, including while Tk runs idle callbacks."""
     win.withdraw()
     win.attributes("-alpha", 0.0)
     if sys.platform == "win32":
-        block_test_activation(win)
         win.attributes("-disabled", True)
         win.attributes("-toolwindow", True)
-    if float(win.attributes("-alpha")) != 0.0:
-        raise RuntimeError("Transparent test window required")
-
-
-def block_test_activation(win):
-    """Veto activation only on this test thread, up to destruction of the test window."""
-    import ctypes as ct
-    from ctypes import wintypes as w
-
-    api = ct.WinDLL("user32", use_last_error=True)
-    proc = ct.WINFUNCTYPE(ct.c_ssize_t, ct.c_int, w.WPARAM, w.LPARAM)
-    api.SetWindowsHookExW.argtypes = [ct.c_int, proc, w.HINSTANCE, w.DWORD]
-    api.SetWindowsHookExW.restype = w.HANDLE
-    api.CallNextHookEx.argtypes = [w.HANDLE, ct.c_int, w.WPARAM, w.LPARAM]
-    api.CallNextHookEx.restype = ct.c_ssize_t
-    api.UnhookWindowsHookEx.argtypes = [w.HANDLE]
-
-    @proc
-    def guard(code, arg, data):
-        if code in (5, 9):  # HCBT_ACTIVATE and HCBT_SETFOCUS
-            return 1
-        return api.CallNextHookEx(None, code, arg, data)
-
-    thread = ct.windll.kernel32.GetCurrentThreadId()
-    if not thread:
-        raise RuntimeError("Missing GUI test thread")
-    handle = api.SetWindowsHookExW(5, guard, None, thread)  # WH_CBT, this thread only
-    if not handle:
-        raise ct.WinError(ct.get_last_error())
-
-    def release(event, callback=guard):
-        if event.widget is win:
-            api.UnhookWindowsHookEx(handle)
-
-    win.bind("<Destroy>", release, add="+")
+    if win.state() != "withdrawn" or float(win.attributes("-alpha")) != 0.0:
+        raise RuntimeError("Hidden test window required")

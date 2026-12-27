@@ -1,0 +1,48 @@
+name: Rückmeldung zur Übung
+description: Einrichten, Bedienung oder Fortsetzen unter Windows
+body:
+- type: markdown
+  attributes:
+    value: Dieses Formular ist öffentlich. Bitte nutze nur das eingebaute Beispiel. Lass Namen, Dateipfade, Gerätekennungen
+      und Messdaten weg. Hänge keine Bilder, Protokolle oder Dateien an. Für Sicherheitsprobleme gilt [SECURITY.md](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/blob/main/SECURITY.md).
+- type: input
+  id: versions
+  attributes:
+    label: Welche Versionen nutzt du?
+    description: Guide, Windows und falls bekannt Python. Bitte keine Rechnernamen.
+  validations:
+    required: true
+- type: dropdown
+  id: stage
+  attributes:
+    label: An welcher Stelle?
+    options:
+    - Entpacken oder Einrichten
+    - Start oder Verknüpfung
+    - Plan oder einzelner Schritt
+    - Pause oder Fortsetzen
+    - Sprache oder Darstellung
+    - Etwas anderes
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: Was hast du ausprobiert?
+    description: Zum Beispiel Stereo mit drei Plätzen, beim zweiten Schritt Pause gewählt und den Guide wieder geöffnet.
+  validations:
+    required: true
+- type: textarea
+  id: outcome
+  attributes:
+    label: Was hast du erwartet und was ist passiert?
+    description: Auch eine erfolgreiche Übung hilft. Bei einer Abweichung bitte den letzten sichtbaren Schritt angeben.
+  validations:
+    required: true
+- type: input
+  id: message
+  attributes:
+    label: Kurzer Wortlaut einer Meldung ohne persönliche Angaben
+    description: Optional. Bei einem Darstellungsproblem helfen Sprache und Windows-Skalierung.
+  validations:
+    required: false

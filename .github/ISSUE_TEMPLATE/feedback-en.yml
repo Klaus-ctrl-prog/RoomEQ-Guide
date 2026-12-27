@@ -1,0 +1,48 @@
+name: Practice feedback
+description: Setup, controls or resuming a practice session on Windows
+body:
+- type: markdown
+  attributes:
+    value: This form is public. Please use only the built-in example. Omit names, file paths, device IDs and measurement
+      data. Keep screenshots, logs and files private. For security concerns follow [SECURITY.md](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/blob/main/SECURITY.md).
+- type: input
+  id: versions
+  attributes:
+    label: Which versions are you using?
+    description: Guide, Windows and Python if known. Omit computer names.
+  validations:
+    required: true
+- type: dropdown
+  id: stage
+  attributes:
+    label: Which part of the exercise?
+    options:
+    - Extraction or setup
+    - Starting or using the shortcut
+    - Plan or individual step
+    - Pausing or resuming
+    - Language or display
+    - Something else
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: What did you try?
+    description: For example, I chose stereo with three seats, paused at step two and reopened Guide.
+  validations:
+    required: true
+- type: textarea
+  id: outcome
+  attributes:
+    label: What did you expect and what happened?
+    description: Successful runs are useful too. If something went wrong, tell us the last step you saw.
+  validations:
+    required: true
+- type: input
+  id: message
+  attributes:
+    label: Short message with personal details removed
+    description: Optional. For display issues, include the language and Windows scaling.
+  validations:
+    required: false

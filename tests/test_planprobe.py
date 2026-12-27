@@ -14,14 +14,14 @@ from test_messkern import plan
 import messkern
 import pausenstand
 import planprobe
+import prueffenster
 
 
 class Planfenster(unittest.TestCase):
     def setUp(self):
         self.ziel = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.object(pausenstand, "SPERRE", self.ziel / "test.lock"))
-        self.root = tk.Tk()
-        self.root.withdraw()
+        self.root = prueffenster.neu()
         self.addCleanup(self.root.destroy)
         self.datei = self.ziel / "Probe.json"
         self.datei.write_bytes(json.dumps(plan()).encode())
@@ -31,6 +31,11 @@ class Planfenster(unittest.TestCase):
             patch.object(planprobe.filedialog, "askdirectory", return_value=str(self.ziel))
         )
 
+    def schritt_starten(self):
+        a = self.f.a
+        assert a is not None and a.aktuell is not None
+        self.f.bestaetigen(a, a.aktuell["id"])
+
     def test_keine_unbestaetigte_uebernahme(self):
         self.f.start(True)
         a = self.f.a
@@ -38,15 +43,13 @@ class Planfenster(unittest.TestCase):
         self.f.weiter(False)
         self.assertIn("Nicht OK", self.f.info.get())
         self.assertEqual(a.anzahl, 0)
-        self.f.check.invoke()
-        self.f.weiter(False)
+        self.schritt_starten()
         self.assertEqual(a.anzahl, 1)
-        self.assertFalse(self.f.geprueft.get())
+        self.assertIsNone(self.f.check)
         self.assertIsNone(a.urteil)
         self.f.weiter(False)
         self.assertEqual(a.anzahl, 1)
-        self.f.check.invoke()
-        self.f.weiter(False)
+        self.schritt_starten()
         self.assertIn("OK · B1 / P01", self.f.info.get())
         self.assertIn("Probe abgeschlossen", self.texte())
         self.assertFalse(list(self.ziel.rglob("*.wav")))
@@ -56,8 +59,7 @@ class Planfenster(unittest.TestCase):
 
     def test_stopp_und_geraetewechsel(self):
         self.f.start(True)
-        self.f.check.invoke()
-        self.f.weiter(False)
+        self.schritt_starten()
         ziel = self.f.a.ordner
         self.f.stopp.invoke()
         self.assertIsNone(self.f.a)
@@ -73,7 +75,7 @@ class Planfenster(unittest.TestCase):
         self.f.pause()
         self.f.start(False)
         self.assertEqual(self.f.a.anzahl, 1)
-        self.assertFalse(self.f.geprueft.get())
+        self.assertIsNone(self.f.check)
 
     def test_planwechsel_und_abbruch(self):
         self.f.soll.set("")
@@ -149,8 +151,7 @@ class Planfenster(unittest.TestCase):
         a = self.einzelplan(("Sub",))
         for k in ("L", "R"):
             self.assertEqual(a.aktuell["kanal"], k)
-            self.f.check.invoke()
-            self.f.weiter(False)
+            self.schritt_starten()
         s = a.aktuell
         self.assertIn(s["frage"], self.texte())
         self.assertIsNone(self.f.check)
@@ -170,8 +171,7 @@ class Planfenster(unittest.TestCase):
         self.f.start(False)
         a = self.f.a
         self.assertEqual(a.aktuell["kanal"], "Alle")
-        self.f.check.invoke()
-        self.f.weiter(False)
+        self.schritt_starten()
         self.assertEqual(a.urteil, "Empfehlung")
         self.assertIn("Empfehlung", self.f.info.get())
         doc = json.loads((a.stand / "B1_manifest.json").read_bytes())
@@ -209,8 +209,7 @@ class Planfenster(unittest.TestCase):
         self.f.soll.set(pausenstand.summe(self.datei.read_bytes()))
         self.f.start(True)
         self.assertIn("Zuordnung offen. Nur Auslassen möglich.", self.texte())
-        self.f.check.invoke()
-        self.f.weiter(False)
+        self.schritt_starten()
         self.assertEqual(self.f.a.anzahl, 0)
         self.f.weiter(True)
         self.assertIn("Empfehlung", self.f.info.get())

@@ -1,6 +1,6 @@
-# RoomEQ Guide – Practice Edition 0.1.0
+# RoomEQ Guide – Practice Edition 0.2.0
 
-### ⬇️ [Download · RoomEQ Guide 0.1.0 (ZIP)](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/releases/download/v0.1.0/RoomEQ-Guide-0.1.0.zip)
+### ⬇️ [Download · RoomEQ Guide 0.2.0 (ZIP)](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/releases/download/v0.2.0/RoomEQ-Guide-0.2.0.zip)
 
 **Preview · practice only · does not measure**  
 Silent practice only · Independent of Room EQ Wizard (REW). [Deutsch](README.md)
@@ -35,7 +35,7 @@ Wait for the other setup window to finish or close it, then reopen **Einrichten.
 
 ## Storage and removal
 
-`%LOCALAPPDATA%\RoomEQ-Guide` holds `Programm-0.1.0` with its Python environment, `Uebungen` with drafts and sessions, `Auswahl.json`, `Sprache.json` and `RoomEQ-Guide.lock`. Without that variable the base is `AppData\Local` in your profile. Custom folders under **Advanced** stay where you chose them.
+`%LOCALAPPDATA%\RoomEQ-Guide` holds `Programm-0.2.0` with its Python environment, `Uebungen` with drafts and sessions, `Auswahl.json`, `Sprache.json`, `RoomEQ-Guide.lock`, `Probe-*.lock` and `Pruefungen`. Without that variable the base is `AppData\Local` in your profile. Custom folders under **Advanced** stay where you chose them.
 
 Close all windows. Back up the plans and sessions you want to keep. Remove only the relevant folders, optional shortcut and download copies. Your system Python stays installed.
 

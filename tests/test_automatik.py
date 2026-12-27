@@ -1,11 +1,10 @@
 """Exercise the normal route across processes. Only temporary homes are used."""
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import tkinter as tk
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[1]
@@ -13,6 +12,7 @@ sys.path.insert(0, str(BASE))
 import automatik as au
 import pausenstand as ps
 import planprobe
+import prueffenster
 import texte
 
 
@@ -33,9 +33,8 @@ class Practice(unittest.TestCase):
         self.assertFalse(list(self.tmp.rglob("*.wav")))
 
     def window(self):
-        root = tk.Tk()
-        root.withdraw()
-        root.report_callback_exception = lambda t, v, tb: self.errors.append(v)
+        root = prueffenster.neu()
+        prueffenster.fehler(root, lambda t, v, tb: self.errors.append(v))
         self.addCleanup(root.destroy)
         return planprobe.Fenster(root)
 
@@ -56,14 +55,15 @@ class Practice(unittest.TestCase):
         f.pause()
         self.assertEqual(f.weiterknopf.cget("text"), "Continue at step 2 of 6")
         script = """
-import sys, tkinter as tk
+import sys
 from unittest.mock import patch
 sys.path.insert(0, ".")
 import automatik, planprobe, texte
 texte.sprache = automatik.sprache()
 assert texte.sprache == "en"
-w = tk.Tk()
-w.withdraw()
+import prueffenster
+w = prueffenster.neu()
+assert w.state() == "withdrawn" and float(w.attributes("-alpha")) == 0
 with patch.object(planprobe.filedialog, "askdirectory", side_effect=AssertionError):
     f = planprobe.Fenster(w)
     assert f.auswahl.name == "Stereo mit Subwoofer"
@@ -124,10 +124,74 @@ w.destroy()
         self.assertFalse(f.funde)
         self.assertEqual(list(au.basis().glob("Probe-*")), [p])
 
+    def test_stop_before_final_directory_rename(self):
+        f = self.start()
+        a = f.a
+        assert a is not None and a.aktuell is not None
+        original = ps._marke
+
+        def vor_veroeffentlichung(ziel, alt, offen=None, kontrollieren=None):
+            original(ziel, alt, offen, kontrollieren)
+            if offen:
+                f.root.after(0, f.stopp_klick)
+
+        with patch.object(ps, "_marke", vor_veroeffentlichung):
+            f.bestaetigen(a, a.aktuell["id"])
+        self.assertIsNone(f.a)
+        self.assertIsNone(f.wecker)
+        self.assertNotIn("Stand-0001", [p.name for p in a.ordner.iterdir()])
+        self.assertEqual(ps.pruefen(a.ordner, kopie=False)[1]["nr"], 0)
+        f.weiterknopf.invoke()
+        assert f.a is not None and f.a.aktuell is not None
+        self.assertEqual(f.a.anzahl, 0)
+        f.ort_bestaetigen()
+        f.bestaetigen(f.a, f.a.aktuell["id"])
+        self.assertEqual(f.a.anzahl, 1)
+
+    def test_duplicate_step_mouse_and_stale_callback(self):
+        f = self.start()
+        a = f.a
+        assert a is not None and a.aktuell is not None
+        schritt = a.aktuell["id"]
+        button, = [b for row in f.seite.winfo_children() for b in row.winfo_children()
+                   if isinstance(b, planprobe.tk.Button) and b.cget("text") == "Übungsschritt starten"]
+        with patch.object(planprobe, "time") as clock:
+            clock.monotonic.return_value = 100.0
+            self.assertIsNone(f.mausklick(None))
+            button.invoke()
+            self.assertEqual(a.anzahl, 1, f.info.get())
+            self.assertEqual(ps.pruefen(a.ordner, kopie=False)[1]["nr"], 1)
+            self.assertEqual(f.mausklick(None), "break")
+            f.bestaetigen(a, schritt)
+        self.assertEqual(a.anzahl, 1)
+        self.assertIsNone(f.check)
+        self.assertEqual("Stille Übung · automatische Prüfung läuft", f.hinweis.cget("text"))
+
+    def test_warten_stopp_kein_weiter(self):
+        f = self.start()
+        a = f.a
+        assert a is not None and a.aktuell is not None
+        marker = a.ordner / "Stand.json"
+        saved = marker.read_bytes()
+        marker.write_bytes(saved[:5])
+        for erwartet in ("warten", "fehlt"):
+            assert f.wecker is not None and f.kontrolle is not None
+            f.root.after_cancel(f.wecker)
+            f.beobachten()
+            self.assertEqual(f.kontrolle.zustand, erwartet)
+        marker.write_bytes(saved)
+        f.bestaetigen(a, a.aktuell["id"])
+        self.assertEqual(a.anzahl, 0)
+        self.assertIsNone(f.wecker)
+        self.assertIn("unvollständig", f.info.get())
+
     def test_two_windows(self):
         f = self.start()
         other = self.window()
         other.weiterknopf.invoke()
+        assert other.kontrolle is not None
+        self.assertEqual(other.kontrolle.zustand, "belegt")
+        self.assertIsNone(other.wecker)
         other.ort_bestaetigen()
         f.weiter(False, bestaetigt=True)
         other.weiter(False, bestaetigt=True)

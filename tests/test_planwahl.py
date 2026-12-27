@@ -14,6 +14,7 @@ from test_messkern import plan
 import pausenstand as ps
 import planprobe
 import planwahl
+import prueffenster
 
 
 class AuswahlTest(unittest.TestCase):
@@ -24,11 +25,10 @@ class AuswahlTest(unittest.TestCase):
         self.dialog = self.enterContext(
             patch.object(planprobe.filedialog, "askdirectory", return_value=str(self.tmp))
         )
-        self.root = tk.Tk()
-        self.root.withdraw()
+        self.root = prueffenster.neu()
         self.addCleanup(self.root.destroy)
         self.errors = []
-        self.root.report_callback_exception = lambda t, v, tb: self.errors.append(v)
+        prueffenster.fehler(self.root, lambda t, v, tb: self.errors.append(v))
         self.f = planprobe.Fenster(self.root)
 
     def tearDown(self):
@@ -56,7 +56,7 @@ class AuswahlTest(unittest.TestCase):
     def test_freiwilliger_abstand_bestaetigt_keinen_ort(self):
         self.starten()
         for _ in range(2):
-            self.klick("Aufbau und Kanal geprüft · weiter")
+            self.klick("Übungsschritt starten")
         a = self.f.a
         self.assertTrue(self.f.ort_offen)
         schritt = a.aktuell["id"]
@@ -67,7 +67,7 @@ class AuswahlTest(unittest.TestCase):
         self.assertEqual((a.anzahl, a.aktuell["id"]), (2, schritt))
         self.klick("Mikrofon steht")
         self.assertEqual(a.anzahl, 2)
-        self.klick("Aufbau und Kanal geprüft · weiter")
+        self.klick("Übungsschritt starten")
         self.assertEqual(a.anzahl, 3)
 
     def test_sieben_plaetze(self):
@@ -88,7 +88,7 @@ class AuswahlTest(unittest.TestCase):
                 self.assertEqual(a.anzahl, i)
                 self.klick("Mikrofon steht")
                 klicks.append("Ort")
-            self.klick("Aufbau und Kanal geprüft · weiter")
+            self.klick("Übungsschritt starten")
             klicks.append(s["id"])
             self.f.bestaetigen(a, s["id"])
             self.assertEqual(a.anzahl, i + 1)
@@ -109,7 +109,7 @@ class AuswahlTest(unittest.TestCase):
         self.assertEqual(len(a.plan["schritte"]), 7)
         self.assertEqual(a.plan["schritte"][-1]["id"], "B1.P02_Alle")
         for i in range(2):
-            self.klick("Aufbau und Kanal geprüft · weiter")
+            self.klick("Übungsschritt starten")
         self.assertTrue(a.aktuell["frage"])
         self.f.bestaetigen(a, a.aktuell["id"])
         self.assertEqual(a.anzahl, 2)
@@ -124,7 +124,7 @@ class AuswahlTest(unittest.TestCase):
         self.klick("Erweitert")
         self.klick("Eigener Ordner und Signalweg")
         self.klick("Neue Probe")
-        self.klick("Aufbau und Kanal geprüft · weiter")
+        self.klick("Übungsschritt starten")
         alt = self.f.a
         self.klick("Pause")
         self.dialog.return_value = str(alt.ordner)
@@ -138,7 +138,7 @@ class AuswahlTest(unittest.TestCase):
         self.f.bestaetigen(alt, alt.aktuell["id"])
         self.assertEqual(self.f.a.anzahl, 1)
         alt.datei.write_bytes(alt.datei.read_bytes() + b" ")
-        self.klick("Aufbau und Kanal geprüft · weiter")
+        self.klick("Übungsschritt starten")
         self.assertIn("Nicht OK", self.f.info.get())
         self.assertEqual(self.f.a.anzahl, 1)
 
@@ -148,12 +148,21 @@ class AuswahlTest(unittest.TestCase):
         self.assertEqual(planwahl.VORLAGEN, ("Stereo", "Stereo mit Subwoofer"))
         self.klick("Erweitert")
         self.klick("Vorhandener Plan oder Fortsetzung")
-        self.f.plan.set(str(path))
+        with patch.object(planprobe.filedialog, "askopenfilename", return_value=str(path)):
+            self.klick("Durchsuchen")
+        self.assertEqual(self.f.plan.get(), str(path))
+        self.assertEqual(self.f.soll.get(), "")
+        self.assertFalse(any(w.winfo_class() in {"TEntry", "Entry", "TCheckbutton"}
+                             for box in self.f.seite.winfo_children()
+                             for w in (box, *box.winfo_children())))
         self.f.soll.set("0" * 64)
         self.klick("Neue Probe")
         self.assertIsNone(self.f.a)
         self.assertIn("Plan geändert", self.f.info.get())
-        self.f.soll.set(ps.summe(path.read_bytes()))
+        beleg = self.tmp / "Getrennt.sha256"
+        beleg.write_text(ps.summe(path.read_bytes()) + "  extern.json", encoding="utf8")
+        with patch.object(planprobe.filedialog, "askopenfilename", return_value=str(beleg)):
+            self.klick("Prüfdatei wählen")
         self.klick("Neue Probe")
         self.assertEqual(self.f.a.plan["modul"], "wohnzimmer")
         self.assertFalse(planwahl.merkpfad().exists())

@@ -131,6 +131,67 @@ class Kern(unittest.TestCase):
             a.weiter("B1.P01_L", "L", "geschlossen")
         self.assertEqual(self.start().anzahl, 0)
 
+    def test_kurze_lesesperre_auf_stand(self):
+        a = self.start(True)
+        publish = os.replace
+        marker = self.ordner / "Stand.json"
+        for index, channel in enumerate(("L", "R"), 1):
+            calls = []
+
+            def busy(src, dst, calls=calls, index=index):
+                if dst == marker:
+                    calls.append(src)
+                    if len(calls) == index:
+                        if os.name == "nt":
+                            with marker.open("rb"):
+                                return publish(src, dst)
+                        error = PermissionError()
+                        error.winerror = 32
+                        raise error
+                return publish(src, dst)
+
+            with patch.object(os, "replace", busy):
+                a.weiter(f"B1.P01_{channel}", channel, "geschlossen")
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(calls[index - 1], calls[index])
+            self.assertEqual(a.anzahl, index)
+            self.assertEqual(self.start().anzahl, index)
+            self.assertIsNone(ps.objekt(marker.read_bytes())["stand"]["ausstehend"])
+
+    def test_stand_bleibt_gesperrt_oder_aendert_sich(self):
+        for case, expected in (("busy", 2), ("changed", 1), ("plan", 1), ("temp", 1), ("full", 1)):
+            with self.subTest(case=case):
+                self.schreiben(plan())
+                self.ordner = self.root / case
+                a = self.start(True)
+                marker = self.ordner / "Stand.json"
+                calls = []
+
+                def block(src, dst, calls=calls, case=case, marker=marker):
+                    calls.append(src)
+                    self.assertEqual(dst, marker)
+                    if case == "full":
+                        raise OSError(28, "full")
+                    if case == "temp":
+                        src.write_bytes(b"external")
+                    if case == "changed":
+                        marker.write_bytes(b"external")
+                    if case == "plan":
+                        self.datei.write_bytes(b"changed")
+                    error = PermissionError()
+                    error.winerror = 5
+                    raise error
+
+                with patch.object(os, "replace", block), self.assertRaises((RuntimeError, ValueError)):
+                    a.weiter("B1.P01_L", "L", "geschlossen")
+                self.assertEqual(len(calls), expected)
+                self.assertEqual(a.anzahl, 0)
+                self.assertFalse((self.ordner / "Stand-0001").exists())
+                if case == "changed":
+                    self.assertEqual(marker.read_bytes(), b"external")
+                if case == "temp":
+                    self.assertEqual(calls[0].read_bytes(), b"external")
+
     def test_abbruch_vor_und_nach_jeder_veroeffentlichung(self):
         publish = os.replace
         for n in (1, 2, 3):

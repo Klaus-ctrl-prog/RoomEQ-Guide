@@ -11,13 +11,26 @@ from test_sprache import exercise
 
 
 def shot(win, code, screen):
-    win.attributes("-alpha", 0.0)
+    from fenster import hide_test_window
+
+    if float(win.attributes("-alpha")) != 0:
+        hide_test_window(win)
     scale = max(1, float(win.tk.call("tk", "scaling")) * .75)
     win.geometry(f"{int(760*scale)}x{int(540*scale)}+12000+12000")
-    win.deiconify()
+    # Use the non-activating state change only for this optional window capture.
+    if sys.platform != "win32" or not win.attributes("-disabled"):
+        raise RuntimeError("Hidden Windows test window required")
+    win.state("normal")
     win.update_idletasks()
     win.update()
-    picture = ImageGrab.grab(window=int(win.wm_frame(), 0))
+    import ctypes
+
+    user = ctypes.WinDLL("user32")
+    user.GetActiveWindow.restype = ctypes.c_void_p
+    handle = int(win.wm_frame(), 0)
+    if not handle or user.GetActiveWindow() or float(win.attributes("-alpha")) != 0:
+        raise RuntimeError("Inactive transparent window required")
+    picture = ImageGrab.grab(window=handle)
     assert picture.getcolors(35) is None
     with (output / f"{code}-{screen}.png").open("xb") as dest:
         picture.save(dest, format="PNG")

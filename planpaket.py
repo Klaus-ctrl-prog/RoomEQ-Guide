@@ -20,6 +20,8 @@ from lokalpfad import lokal
 
 
 DATEIEN = (
+    "uebungscheck.py", "tests/test_uebungscheck.py",
+    "fenster.py", "prueffenster.py", "tests/test_fenster.py",
     "automatik.py", "lokalpfad.py", "tests/test_automatik.py", "planpaket.py", "tests/test_setup.py",
     "farben.py", "tkfarben.py", "tests/test_farben.py", "tests/test_profil.py", "texte.py", "tests/test_sprache.py", "abstand.py", "tests/test_abstand.py", "SPATIAL-LIZENZ.txt", "LICENSE", "ERSTER-START.txt", "README.md", "README.en.md",
     "planprobe.py", "messkern.py", "pausenstand.py", "RoomEQ-Guide.cmd", "ANLEITUNG.md",
@@ -35,7 +37,7 @@ DATEIEN = (
 def standard():
     local = os.environ.get("LOCALAPPDATA")
     return lokal((Path(local) if local else Path.home() / "AppData" / "Local")
-                 / "RoomEQ-Guide" / "Programm-0.1.0")
+                 / "RoomEQ-Guide" / "Programm-0.2.0")
 
 
 def python(ziel):
@@ -72,7 +74,7 @@ def sperre(ziel):
 
 
 def startmarke(ziel):
-    return {"programm": "RoomEQ Guide", "version": "0.1.0",
+    return {"programm": "RoomEQ Guide", "version": "0.2.0",
             "phase": "Einrichtung", "ziel": str(ziel)}
 
 

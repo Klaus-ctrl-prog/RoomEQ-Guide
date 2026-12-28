@@ -1,8 +1,8 @@
 # RoomEQ Plan – Practice Edition 0.3.0
 
-**Plan room measurements and walk through them step by step** · formerly RoomEQ Guide
-
 ### ⬇️ [Download · RoomEQ Plan 0.3.0 (ZIP)](https://github.com/Klaus-ctrl-prog/RoomEQ-Plan/releases/download/v0.3.0/RoomEQ-Plan-0.3.0.zip)
+
+**Plan room measurements and walk through them step by step** · formerly RoomEQ Guide
 
 **This preview plays no sound and takes no measurements.**
 

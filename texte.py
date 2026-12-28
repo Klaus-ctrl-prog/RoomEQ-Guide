@@ -80,7 +80,7 @@ EN = {
     "Aufbau und Kanal zuerst bestätigen.": "Confirm the setup and channel first.",
     "Falsche Vorlage für diesen Plan.": "This template does not match the plan.",
     "Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW)": "Silent practice only · Independent of Room EQ Wizard (REW)",
-    "RoomEQ Guide – Übungsversion": "RoomEQ Guide – Practice Edition",
+    "RoomEQ Plan – Übungsversion": "RoomEQ Plan – Practice Edition",
     "Zu laut · Stopp": "Too loud · Stop",
     "Messplan auswählen": "Select a measurement plan",
     "Durchsuchen": "Browse",

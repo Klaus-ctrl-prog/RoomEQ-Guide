@@ -1,4 +1,9 @@
-**RoomEQ Guide** · Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW) / Silent practice only · Independent of Room EQ Wizard (REW)
+**RoomEQ Plan** · Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW) / Silent practice only · Independent of Room EQ Wizard (REW)
+
+# 0.3.0 · 28.12.2026 · RoomEQ Plan (bisher RoomEQ Guide)
+
+- **Raummessungen planen und Schritt für Schritt durchgehen.** Fenster, Startdatei und Verknüpfung tragen den neuen Namen. Die vorhandenen Übungen bleiben am selben Ort. Schließe die alte Version, bevor du in RoomEQ Plan weitermachst. Die Übung bleibt lautlos und greift nicht auf REW zu.
+- **RoomEQ Plan (formerly RoomEQ Guide).** Plan room measurements and walk through them step by step. The window, launcher and shortcut have the new name. Saved sessions stay in place. Close the old version before resuming in RoomEQ Plan. Practice remains silent and does not access REW.
 
 # 0.2.0 · 27.12.2026 · Übungsversion / Practice edition
 

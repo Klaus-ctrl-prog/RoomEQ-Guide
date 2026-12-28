@@ -55,6 +55,9 @@ def exercise(base, code, shot=None):
         try:
             f = planprobe.Fenster(win)
             f.sprache(code)
+            title = ("RoomEQ Plan – Übungsversion" if code == "de"
+                     else "RoomEQ Plan – Practice Edition")
+            assert win.title() == f.titel.cget("text") == title
             def dialog(title):
                 raise AssertionError(title)
             f.ordnerwahl = dialog

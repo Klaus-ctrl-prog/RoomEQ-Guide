@@ -16,10 +16,10 @@ jobs:
       - name: Extract committed files and run setup
         shell: pwsh
         run: |
-          git archive --format=zip --output="$env:RUNNER_TEMP\RoomEQ-Guide.zip" HEAD
+          git archive --format=zip --output="$env:RUNNER_TEMP\RoomEQ-Plan.zip" HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $source = "$env:RUNNER_TEMP\Übung mit Leerzeichen"
-          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\RoomEQ-Guide.zip" -DestinationPath $source
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\RoomEQ-Plan.zip" -DestinationPath $source
           python -I -B -X utf8 "$source\planpaket.py" "$env:RUNNER_TEMP\Installed"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip install pillow==13.0.0

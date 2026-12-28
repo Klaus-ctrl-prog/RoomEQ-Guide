@@ -1,4 +1,4 @@
-**RoomEQ Guide** · Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW) / Silent practice only · Independent of Room EQ Wizard (REW)
+**RoomEQ Plan** · Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW) / Silent practice only · Independent of Room EQ Wizard (REW)
 
 # Rückmeldung / Feedback
 

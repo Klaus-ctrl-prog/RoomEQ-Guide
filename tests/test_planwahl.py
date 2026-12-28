@@ -1,4 +1,4 @@
-"""Geführte RoomEQ Guide mit echten Tk-Knöpfen und ohne Geräte."""
+"""RoomEQ Plan mit echten Tk-Knöpfen und ohne Geräte."""
 import json
 import sys
 import tempfile

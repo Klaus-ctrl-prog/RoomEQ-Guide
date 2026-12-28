@@ -4,12 +4,12 @@ body:
 - type: markdown
   attributes:
     value: This form is public. Please use only the built-in example. Omit names, file paths, device IDs and measurement
-      data. Keep screenshots, logs and files private. For security concerns follow [SECURITY.md](https://github.com/Klaus-ctrl-prog/RoomEQ-Guide/blob/main/SECURITY.md).
+      data. Keep screenshots, logs and files private. For security concerns follow [SECURITY.md](https://github.com/Klaus-ctrl-prog/RoomEQ-Plan/blob/main/SECURITY.md).
 - type: input
   id: versions
   attributes:
     label: Which versions are you using?
-    description: Guide, Windows and Python if known. Omit computer names.
+    description: RoomEQ Plan, Windows and Python if known. Omit computer names.
   validations:
     required: true
 - type: dropdown
@@ -29,7 +29,7 @@ body:
   id: steps
   attributes:
     label: What did you try?
-    description: For example, I chose stereo with three seats, paused at step two and reopened Guide.
+    description: For example, I chose stereo with three seats, paused at step two and reopened RoomEQ Plan.
   validations:
     required: true
 - type: textarea

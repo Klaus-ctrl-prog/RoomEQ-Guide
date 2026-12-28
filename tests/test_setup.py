@@ -16,7 +16,14 @@ class Setup(unittest.TestCase):
         self.root = pfad / "Übung mit Leerzeichen"
         self.enterContext(patch.dict(os.environ, LOCALAPPDATA=str(self.root)))
         self.ziel = paket.standard()
-        self.assertEqual(self.ziel, self.root / "RoomEQ-Guide" / "Programm-0.2.0")
+        self.assertEqual(self.ziel, self.root / "RoomEQ-Guide" / "Programm-0.3.0")
+
+    def test_plan_package(self):
+        marker = paket.startmarke(self.ziel)
+        self.assertEqual((marker["programm"], marker["version"]), ("RoomEQ Plan", "0.3.0"))
+        self.assertIn("RoomEQ-Plan.cmd", paket.DATEIEN)
+        self.assertNotIn("RoomEQ-Guide.cmd", paket.DATEIEN)
+        self.assertTrue((Path(paket.__file__).parent / "RoomEQ-Plan.cmd").is_file())
 
     def test_no_overwrite(self):
         self.ziel.mkdir(parents=True)

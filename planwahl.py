@@ -1,4 +1,4 @@
-"""Geführte Auswahl für die stille RoomEQ Guide. Keine Geräte- oder REW-Aufrufe."""
+"""Geführte Auswahl für die stille Übung in RoomEQ Plan. Keine Geräte- oder REW-Aufrufe."""
 import automatik
 from pathlib import Path
 from tkinter import ttk

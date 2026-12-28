@@ -24,7 +24,7 @@ DATEIEN = (
     "fenster.py", "prueffenster.py", "tests/test_fenster.py",
     "automatik.py", "lokalpfad.py", "tests/test_automatik.py", "planpaket.py", "tests/test_setup.py",
     "farben.py", "tkfarben.py", "tests/test_farben.py", "tests/test_profil.py", "texte.py", "tests/test_sprache.py", "abstand.py", "tests/test_abstand.py", "SPATIAL-LIZENZ.txt", "LICENSE", "ERSTER-START.txt", "README.md", "README.en.md",
-    "planprobe.py", "messkern.py", "pausenstand.py", "RoomEQ-Guide.cmd", "ANLEITUNG.md",
+    "planprobe.py", "messkern.py", "pausenstand.py", "RoomEQ-Plan.cmd", "ANLEITUNG.md",
     "tests/test_messkern.py", "tests/test_planprobe.py",
     "planersteller.py", "planbeispiel.json", "tests/test_planersteller.py",
     "planwahl.py", "tests/test_planwahl.py", "CHANGELOG.md", "QUELLEN.md", "QUICKSTART.md",
@@ -35,9 +35,10 @@ DATEIEN = (
 
 
 def standard():
+    """Keep the existing data root, with a separate program folder for this release."""
     local = os.environ.get("LOCALAPPDATA")
     return lokal((Path(local) if local else Path.home() / "AppData" / "Local")
-                 / "RoomEQ-Guide" / "Programm-0.2.0")
+                 / "RoomEQ-Guide" / "Programm-0.3.0")
 
 
 def python(ziel):
@@ -74,7 +75,7 @@ def sperre(ziel):
 
 
 def startmarke(ziel):
-    return {"programm": "RoomEQ Guide", "version": "0.2.0",
+    return {"programm": "RoomEQ Plan", "version": "0.3.0",
             "phase": "Einrichtung", "ziel": str(ziel)}
 
 
@@ -174,7 +175,7 @@ def verknuepfung(ziel):
     if ctypes.windll.shell32.SHGetFolderPathW(None, 0x4010, None, 0, desk):
         raise OSError
     desktop = lokal(Path(desk.value))
-    name = lokal(desktop / "RoomEQ Guide.lnk")
+    name = lokal(desktop / "RoomEQ Plan.lnk")
     if name.exists():
         return
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
@@ -184,12 +185,12 @@ def verknuepfung(ziel):
     with tempfile.TemporaryDirectory(dir=desktop) as tmp:
         temp = Path(tmp) / name.name
         code = """$ErrorActionPreference = 'Stop'
-$link = (New-Object -ComObject WScript.Shell).CreateShortcut($env:GUIDE_LINK)
-$link.TargetPath = $env:GUIDE_TARGET
-$link.WorkingDirectory = $env:GUIDE_BASE
+$link = (New-Object -ComObject WScript.Shell).CreateShortcut($env:PLAN_LINK)
+$link.TargetPath = $env:PLAN_TARGET
+$link.WorkingDirectory = $env:PLAN_BASE
 $link.Save()"""
-        env = dict(os.environ, GUIDE_LINK=str(temp), GUIDE_BASE=str(ziel),
-                   GUIDE_TARGET=str(ziel / "RoomEQ-Guide.cmd"))
+        env = dict(os.environ, PLAN_LINK=str(temp), PLAN_BASE=str(ziel),
+                   PLAN_TARGET=str(ziel / "RoomEQ-Plan.cmd"))
         subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command", code],
                        check=True, env=env, timeout=30)
         # Windows rename refuses an existing destination.
@@ -202,13 +203,13 @@ def starten(ziel, neu):
         from tkinter import messagebox
         root = tk.Tk()
         root.withdraw()
-        if messagebox.askyesno("RoomEQ Guide", "Verknüpfung auf dem Desktop anlegen?\n"
+        if messagebox.askyesno("RoomEQ Plan", "Verknüpfung auf dem Desktop anlegen?\n"
                                "Create a desktop shortcut?", parent=root, default="no"):
             try:
                 verknuepfung(ziel)
             except (OSError, ValueError, subprocess.SubprocessError):
-                messagebox.showwarning("RoomEQ Guide", "Keine Verknüpfung. Einrichten.cmd startet den Guide.\n"
-                                       "No shortcut. Use Einrichten.cmd to start Guide.", parent=root)
+                messagebox.showwarning("RoomEQ Plan", "Keine Verknüpfung. Einrichten.cmd startet RoomEQ Plan.\n"
+                                       "No shortcut. Use Einrichten.cmd to start RoomEQ Plan.", parent=root)
         root.destroy()
     subprocess.run([str(python(ziel)), "-I", "-B", "-X", "utf8", str(ziel / "planprobe.py")],
                    cwd=ziel, check=True)
@@ -227,7 +228,7 @@ if __name__ == "__main__":
     try:
         pfad = Path(ziel).absolute() if ziel else standard()
         neu = einrichten(pfad)
-        print("RoomEQ Guide eingerichtet und geprüft. / Setup and tests passed." if neu else
+        print("RoomEQ Plan eingerichtet und geprüft. / Setup and tests passed." if neu else
               "Einrichtung vorhanden. / Already installed.")
         if ziel is None:
             starten(pfad, neu)

@@ -54,7 +54,7 @@ class Fenster:
         self.a = None
         self.vorlagen = self.startseite = self.optionen = self.automatisch = False
         self.funde, self.fehler = [], []
-        root.title(tr("RoomEQ Guide – Übungsversion"))
+        root.title(tr("RoomEQ Plan – Übungsversion"))
         self.p = farben.palette()
         tkfarben.apply(root, self.p)
         ttk.Style(root).configure("TButton", padding=(9, 6), font=("Segoe UI", 10))
@@ -71,7 +71,7 @@ class Fenster:
         self.schreibt = False
         self.kopf = tk.Frame(root, bg=self.p["base"])
         self.kopf.grid(row=0, column=0, sticky="ew", padx=15, pady=(12, 4))
-        self.titel = tk.Label(self.kopf, text=tr("RoomEQ Guide – Übungsversion"), fg=self.p["text"],
+        self.titel = tk.Label(self.kopf, text=tr("RoomEQ Plan – Übungsversion"), fg=self.p["text"],
                  bg=self.p["base"], font=("Segoe UI", 13, "bold"))
         self.titel.pack(side="left")
         for code in ("de", "en"):
@@ -111,9 +111,9 @@ class Fenster:
             automatik.merken("Sprache.json", {"code": code})
         except automatik.FEHLER:
             gespeichert = False
-        self.root.title(tr("RoomEQ Guide – Übungsversion"))
+        self.root.title(tr("RoomEQ Plan – Übungsversion"))
         self.hinweis.config(text=tr("Stille Übung ohne Messung · Unabhängig von Room EQ Wizard (REW)"))
-        self.titel.config(text=tr("RoomEQ Guide – Übungsversion"))
+        self.titel.config(text=tr("RoomEQ Plan – Übungsversion"))
         self.stopp.config(text=tr("Zu laut · Stopp"))
         if self.a:
             self.zeigen(meldung(self.a) or tr("Aufbau vor jedem Schritt prüfen. Die Probe bleibt stumm."))

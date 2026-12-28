@@ -22,7 +22,7 @@ def appdir():
     return (Path(local) if local else Path.home() / "AppData" / "Local") / "RoomEQ-Guide"
 
 
-# Only offline practice sessions share this lock.
+# Keep the original profile and lock name so both versions exclude concurrent writes.
 SPERRE = appdir() / "RoomEQ-Guide.lock"
 
 
